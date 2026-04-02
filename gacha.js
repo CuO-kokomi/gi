@@ -579,6 +579,12 @@ function updateUI() {
     document.getElementById('banner-title').textContent = banner.name;
     document.getElementById('banner-subtitle').textContent = banner.subtitle;
 
+    // 更新卡池标签活动状态
+    document.querySelectorAll('.banner-tab').forEach(tab => {
+        const isActive = tab.dataset.banner === state.currentBanner;
+        tab.classList.toggle('active', isActive);
+    });
+
     // 更新统计
     updateStats();
 }
@@ -612,18 +618,6 @@ function showNotEnoughPrimogems() {
     setTimeout(() => primogemEl.style.color = '', 500);
 }
 
-// ==================== 卡池切换 ====================
-
-document.querySelectorAll('.banner-tab').forEach(tab => {
-    tab.addEventListener('click', () => {
-        document.querySelectorAll('.banner-tab').forEach(t => t.classList.remove('active'));
-        tab.classList.add('active');
-        state.currentBanner = tab.dataset.banner;
-        // 切换卡池重置保底计数会不同，但原神是分开计算的，这里简化
-        updateUI();
-        saveState();
-    });
-});
 
 // ==================== 历史记录 ====================
 
@@ -775,4 +769,16 @@ document.addEventListener('DOMContentLoaded', () => {
     // 检查视频支持
     const support = checkVideoSupport();
     console.log('Video support result:', support);
+
+    // ==================== 卡池切换 ====================
+    document.querySelectorAll('.banner-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+            document.querySelectorAll('.banner-tab').forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            state.currentBanner = tab.dataset.banner;
+            // 切换卡池重置保底计数会不同，但原神是分开计算的，这里简化
+            updateUI();
+            saveState();
+        });
+    });
 });
