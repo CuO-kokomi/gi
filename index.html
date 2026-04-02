@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>原神抽卡模拟器</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- 主界面 -->
+    <div id="main-screen">
+        <!-- 背景星空粒子 -->
+        <canvas id="star-canvas"></canvas>
+        
+        <!-- 顶部信息栏 -->
+        <div class="top-bar">
+            <div class="currency">
+                <span class="primogem">💎</span>
+                <span id="primogem-count">16000</span>
+            </div>
+            <div class="currency">
+                <span class="fate">⭐</span>
+                <span id="fate-count">0</span>
+            </div>
+            <div class="pity-info">
+                <span>距保底: <strong id="pity-counter">0</strong>/90</span>
+                <span class="pity-type" id="pity-type">小保底</span>
+            </div>
+        </div>
+
+        <!-- 卡池选择 -->
+        <div class="banner-tabs">
+            <button class="banner-tab active" data-banner="character">角色活动祈愿</button>
+            <button class="banner-tab" data-banner="weapon">武器活动祈愿</button>
+            <button class="banner-tab" data-banner="standard">常驻祈愿</button>
+        </div>
+
+        <!-- 抽卡区域 -->
+        <div class="gacha-area">
+            <div class="banner-display" id="banner-display">
+                <div class="banner-placeholder">
+                    <div class="banner-title" id="banner-title">角色活动祈愿</div>
+                    <div class="banner-subtitle" id="banner-subtitle">「浮世绘梦」</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 抽卡按钮 -->
+        <div class="gacha-buttons">
+            <button class="gacha-btn single" id="btn-single" onclick="doGacha(1)">
+                <span class="btn-icon">✦</span>
+                <span class="btn-text">祈愿 ×1</span>
+                <span class="btn-cost">💎 160</span>
+            </button>
+            <button class="gacha-btn multi" id="btn-multi" onclick="doGacha(10)">
+                <span class="btn-icon">✦✦</span>
+                <span class="btn-text">祈愿 ×10</span>
+                <span class="btn-cost">💎 1600</span>
+            </button>
+        </div>
+
+        <!-- 历史记录按钮 -->
+        <div class="bottom-buttons">
+            <button class="history-btn" onclick="toggleHistory()">📜 历史记录</button>
+            <button class="reset-btn" onclick="resetAllState()" title="清空所有记录并重置保底">清空记录</button>
+        </div>
+    </div>
+
+    <!-- 抽卡动画覆盖层 -->
+    <div id="gacha-animation" class="hidden">
+        <!-- 视频占位：替换成你的抽卡视频 -->
+        <video id="gacha-video" autoplay muted>
+        </video>
+        <!-- 视频加载前显示 -->
+        <div id="video-placeholder">
+            <div class="placeholder-text">抽卡动画</div>
+            <div class="placeholder-sub">请替换为原神抽卡视频</div>
+        </div>
+        <!-- 跳过按钮 -->
+        <button class="skip-btn" onclick="skipAnimation()">跳过 ▸</button>
+    </div>
+
+    <!-- 结果展示 -->
+    <div id="result-screen" class="hidden">
+        <div class="result-bg"></div>
+        <div class="result-container" id="result-container">
+            <!-- 结果卡片由JS动态生成 -->
+        </div>
+        <button class="close-result-btn" onclick="closeResult()">确定</button>
+    </div>
+
+    <!-- 历史记录面板 -->
+    <div id="history-panel" class="hidden">
+        <div class="history-content">
+            <div class="history-header">
+                <h2>抽卡历史</h2>
+                <button onclick="toggleHistory()">✕</button>
+            </div>
+            <div class="history-stats">
+                <div class="stat-item">
+                    <span class="stat-label">总抽卡数</span>
+                    <span class="stat-value" id="stat-total">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">5星</span>
+                    <span class="stat-value star5" id="stat-5star">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">4星</span>
+                    <span class="stat-value star4" id="stat-4star">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">3星</span>
+                    <span class="stat-value star3" id="stat-3star">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">5星概率</span>
+                    <span class="stat-value" id="stat-5rate">0%</span>
+                </div>
+            </div>
+            <div class="history-list" id="history-list">
+                <!-- 历史记录由JS生成 -->
+            </div>
+        </div>
+    </div>
+
+    <script src="gacha.js"></script>
+</body>
+</html>
