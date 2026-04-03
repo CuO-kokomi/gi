@@ -7,6 +7,17 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <!-- 横屏提示（手机端使用） -->
+    <div id="orientation-alert" class="hidden">
+        <div class="orientation-content">
+            <div class="orientation-icon">📱</div>
+            <div class="orientation-title">请横屏使用</div>
+            <div class="orientation-message">为获得最佳体验，请将手机旋转至横屏模式</div>
+            <div class="orientation-sub">您也可以继续使用竖屏，但部分功能可能无法正常显示</div>
+            <button class="orientation-continue" onclick="continueInPortrait()">继续使用竖屏</button>
+        </div>
+    </div>
+
     <!-- 主界面 -->
     <div id="main-screen">
         <!-- 背景星空粒子 -->
@@ -21,6 +32,10 @@
             <div class="currency">
                 <span class="fate">⭐</span>
                 <span id="fate-count">0</span>
+            </div>
+            <div class="currency">
+                <span class="recharge">💰</span>
+                <span id="total-recharge-count">￥0</span>
             </div>
             <div class="pity-info">
                 <span>距保底: <strong id="pity-counter">0</strong>/90</span>
@@ -63,6 +78,7 @@
         <div class="bottom-buttons">
             <button class="history-btn" onclick="toggleHistory()">📜 历史记录</button>
             <button class="reset-btn" onclick="resetAllState()" title="清空所有记录并重置保底">清空记录</button>
+            <button class="recharge-btn" onclick="recharge648()" title="充值648元获得8080原石">💎 充值￥648</button>
         </div>
     </div>
 

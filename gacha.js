@@ -157,6 +157,7 @@ const BANNERS = {
 
 let state = {
     primogems: 16000,      // 原石
+    totalRecharge: 0,      // 累计充值金额（元）
     currentBanner: 'character',  // 当前卡池
     // 每个卡池的独立保底状态
     bannerStates: {
@@ -236,6 +237,7 @@ function resetAllState() {
     // 重置到初始状态
     state = {
         primogems: 16000,
+        totalRecharge: 0,
         currentBanner: 'character',
         bannerStates: {
             character: {
@@ -303,6 +305,7 @@ function pullOne(banner) {
     }
 
     const { rate5, rate4 } = getRates(bannerState.pity5, bannerState.pity4, banner);
+    const wasGuaranteed = bannerState.isGuaranteed; // 保存抽卡前的大保底状态
     const roll = Math.random();
 
     // 增加保底计数
@@ -369,6 +372,7 @@ function pullOne(banner) {
         banner,
         time: Date.now(),
         isNew: !state.collected.has(result.name),
+        isGuaranteedFurina: rarity === 5 && banner === 'character' && result.name === '芙宁娜' && wasGuaranteed,
     };
     state.collected.add(result.name);
     state.history.unshift(entry);
@@ -418,6 +422,18 @@ function doGacha(count) {
 
 let animationCallback = null;
 let animationCompleted = false;
+let videoQueue = [];
+let currentVideoIndex = 0;
+
+// 检查是否有保底芙宁娜
+function hasGuaranteedFurina(results) {
+    for (const result of results) {
+        if (result.isGuaranteedFurina) {
+            return true;
+        }
+    }
+    return false;
+}
 
 // 根据抽卡结果选择视频
 function getVideoPath(results, count) {
@@ -445,56 +461,100 @@ function playGachaAnimation(results, count, callback) {
     const video = document.getElementById('gacha-video');
     const placeholder = document.getElementById('video-placeholder');
 
+    // 清除之前的播放函数引用
+    window.currentPlayNextVideo = null;
+
+    // 构建视频队列
+    videoQueue = [];
+
+    // 第一个视频：正常的抽卡动画
+    const normalVideoPath = getVideoPath(results, count);
+    videoQueue.push(normalVideoPath);
+
+    // 如果抽到保底芙宁娜，添加专属动画
+    if (hasGuaranteedFurina(results)) {
+        videoQueue.push('video/fufu.mp4');
+    }
+
+    // 初始化状态
     animationCallback = callback;
     animationCompleted = false;
+    currentVideoIndex = 0;
 
     animEl.classList.remove('hidden');
 
-    // 获取视频路径
-    const videoPath = getVideoPath(results, count);
+    // 开始播放队列中的第一个视频
+    playNextVideo();
 
-    // 清除之前的事件监听器
-    video.onerror = null;
-    video.onended = null;
-
-    // 设置视频源
-    video.src = videoPath;
-
-    // 尝试播放视频
-    video.style.display = 'block';
-    placeholder.style.display = 'none';
-    video.currentTime = 0;
-    video.play().catch(() => {
-        // 视频播放失败，显示占位
-        video.style.display = 'none';
-        placeholder.style.display = 'flex';
-        // 根据是否有5星决定延迟时间
-        const has5Star = results.some(r => r.rarity === 5);
-        setTimeout(() => {
+    // 播放队列中的下一个视频
+    function playNextVideo() {
+        if (currentVideoIndex >= videoQueue.length) {
+            // 所有视频播放完毕
             if (animationCallback && !animationCompleted) {
                 animationCompleted = true;
                 animationCallback();
                 animationCallback = null;
             }
+            window.currentPlayNextVideo = null;
             animEl.classList.add('hidden');
-        }, has5Star ? 3000 : 2000);
-    });
-
-    // 视频播放结束
-    video.onended = () => {
-        if (animationCallback && !animationCompleted) {
-            animationCompleted = true;
-            animationCallback();
-            animationCallback = null;
+            return;
         }
-        animEl.classList.add('hidden');
-    };
+
+        const videoPath = videoQueue[currentVideoIndex];
+        currentVideoIndex++;
+
+        // 清除之前的事件监听器
+        video.onerror = null;
+        video.onended = null;
+
+        // 设置视频源
+        video.src = videoPath;
+
+        // 尝试播放视频
+        video.style.display = 'block';
+        placeholder.style.display = 'none';
+        video.currentTime = 0;
+        video.play().catch(() => {
+            // 视频播放失败，显示占位
+            video.style.display = 'none';
+            placeholder.style.display = 'flex';
+            // 根据是否有5星决定延迟时间（只对第一个视频有效）
+            const has5Star = results.some(r => r.rarity === 5);
+            setTimeout(() => {
+                // 跳过当前视频，播放下一个
+                playNextVideo();
+            }, has5Star ? 3000 : 2000);
+        });
+
+        // 视频播放结束
+        video.onended = () => {
+            // 播放下一个视频
+            playNextVideo();
+        };
+    }
+
+    // 暴露播放函数供跳过按钮使用
+    window.currentPlayNextVideo = playNextVideo;
 }
 
 function skipAnimation() {
     const video = document.getElementById('gacha-video');
     video.pause();
 
+    // 如果正在播放最后一个视频，且是专属动画（队列长度>1），不允许跳过
+    if (currentVideoIndex === videoQueue.length && videoQueue.length > 1) {
+        // 恢复播放当前视频（专属动画）
+        video.play().catch(() => {});
+        return;
+    }
+
+    // 如果还有下一个视频，播放它
+    if (currentVideoIndex < videoQueue.length && window.currentPlayNextVideo) {
+        window.currentPlayNextVideo();
+        return;
+    }
+
+    // 没有更多视频或播放函数不存在，结束动画
     if (animationCallback && !animationCompleted) {
         animationCompleted = true;
         animationCallback();
@@ -550,6 +610,7 @@ function closeResult() {
 
 function updateUI() {
     document.getElementById('primogem-count').textContent = state.primogems.toLocaleString();
+    document.getElementById('total-recharge-count').textContent = '￥' + state.totalRecharge.toLocaleString();
 
     // 获取当前卡池状态
     const bannerState = state.bannerStates[state.currentBanner] || state.bannerStates.character;
@@ -608,6 +669,7 @@ function setButtonsDisabled(disabled) {
 }
 
 function showNotEnoughPrimogems() {
+    alert('您的原石不足，请充值');
     const btn = document.getElementById('btn-single');
     btn.style.animation = 'shake 0.3s';
     setTimeout(() => btn.style.animation = '', 300);
@@ -738,6 +800,20 @@ function initStarCanvas() {
 
 // ==================== 补充原石功能（测试用） ====================
 
+function recharge648() {
+    if (!confirm('确认支付648元购买8080原石吗？')) {
+        return;
+    }
+
+    state.primogems += 8080;
+    state.totalRecharge += 648;
+    saveState();
+    updateUI();
+
+    // 显示成功提示
+    alert(`充值成功！获得8080原石。\n累计充值：￥${state.totalRecharge}`);
+}
+
 document.addEventListener('keydown', (e) => {
     if (e.key === 'r' || e.key === 'R') {
         state.primogems += 1600;
@@ -760,11 +836,94 @@ function checkVideoSupport() {
     };
 }
 
+// ==================== 移动设备检测和横屏提示 ====================
+
+// 检测是否为移动设备
+function isMobileDevice() {
+    // 检查屏幕宽度
+    const isSmallScreen = window.innerWidth <= 768;
+
+    // 检查是否支持触摸
+    const hasTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+
+    // 检查用户代理
+    const userAgent = navigator.userAgent.toLowerCase();
+    const isMobileUserAgent = /android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini/.test(userAgent);
+
+    return (isSmallScreen && hasTouch) || isMobileUserAgent;
+}
+
+// 检测是否为竖屏
+function isPortrait() {
+    return window.innerHeight > window.innerWidth;
+}
+
+// 显示横屏提示
+function showOrientationAlert() {
+    const alertEl = document.getElementById('orientation-alert');
+    if (alertEl) {
+        alertEl.classList.remove('hidden');
+        // 隐藏主界面
+        document.getElementById('main-screen').style.display = 'none';
+    }
+}
+
+// 隐藏横屏提示
+function hideOrientationAlert() {
+    const alertEl = document.getElementById('orientation-alert');
+    if (alertEl) {
+        alertEl.classList.add('hidden');
+        // 显示主界面
+        document.getElementById('main-screen').style.display = 'flex';
+    }
+}
+
+// 继续使用竖屏
+function continueInPortrait() {
+    // 用户选择继续使用竖屏，隐藏提示
+    hideOrientationAlert();
+    // 保存用户选择，避免重复提示（可选）
+    localStorage.setItem('skipOrientationAlert', 'true');
+}
+
+// 检查并处理屏幕方向
+function checkOrientation() {
+    // 如果用户之前选择跳过提示，则不再显示
+    if (localStorage.getItem('skipOrientationAlert') === 'true') {
+        return;
+    }
+
+    if (isMobileDevice() && isPortrait()) {
+        showOrientationAlert();
+    } else {
+        hideOrientationAlert();
+    }
+}
+
+// 屏幕方向变化监听
+function initOrientationListener() {
+    // 初始检查
+    checkOrientation();
+
+    // 监听窗口大小变化（包括方向变化）
+    window.addEventListener('resize', checkOrientation);
+
+    // 监听设备方向变化（移动设备专用）
+    if (window.screen.orientation) {
+        window.screen.orientation.addEventListener('change', checkOrientation);
+    } else if (window.onorientationchange) {
+        window.addEventListener('orientationchange', checkOrientation);
+    }
+}
+
 // ==================== 初始化 ====================
 
 document.addEventListener('DOMContentLoaded', () => {
     initStarCanvas();
     loadState();
+
+    // 初始化屏幕方向检测和提示
+    initOrientationListener();
 
     // 检查视频支持
     const support = checkVideoSupport();
